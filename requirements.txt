@@ -63,7 +63,7 @@ googleapis-common-protos==1.62.0
     #   grpcio-status
 greenlet==3.0.3
     # via sqlalchemy
-grpcio==1.62.0
+grpcio==1.78.2
     # via
     #   google-api-core
     #   grpcio-status
@@ -199,9 +199,10 @@ threadpoolctl==3.3.0
     # via scikit-learn
 typer==0.13.1
     # via fastapi-cli
-typing-extensions==4.9.0
+typing-extensions==4.16.0
     # via
     #   fastapi
+    #   grpcio
     #   psycopg
     #   pydantic
     #   pydantic-core
