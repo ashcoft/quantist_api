@@ -1,0 +1,25 @@
+# The repository had no CircleCI configuration, so every build failed with
+# "No configuration was found in your project". This job verifies the uv
+# lockfile, which is the file dependency-update pull requests change.
+version: 2.1
+
+jobs:
+  lockfile:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Install uv
+          command: pip install uv
+      - run:
+          name: Check uv.lock is in sync with pyproject.toml
+          command: uv lock --check
+      - run:
+          name: Install the locked dependencies
+          command: uv sync --frozen
+
+workflows:
+  ci:
+    jobs:
+      - lockfile
