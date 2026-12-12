@@ -139,7 +139,7 @@ psycopg==3.2.3
     # via quantist-api (pyproject.toml)
 pyarrow==18.1.0
     # via quantist-api (pyproject.toml)
-pyasn1==0.5.1
+pyasn1==0.6.5
     # via
     #   pyasn1-modules
     #   rsa
