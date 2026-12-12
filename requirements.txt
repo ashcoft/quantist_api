@@ -113,7 +113,7 @@ numpy==1.26.4
     #   pandas
     #   scikit-learn
     #   scipy
-orjson==3.10.12
+orjson==3.11.6
     # via quantist-api (pyproject.toml)
 packaging==23.2
     # via

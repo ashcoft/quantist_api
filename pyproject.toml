@@ -11,7 +11,7 @@ dependencies = [
     "google-cloud-bigquery==3.27.0",
     "jinja2==3.1.4",
     "kaleido==0.2.1",
-    "orjson==3.10.12",
+    "orjson==3.11.6",
     "pandas[performance]==2.2.3",
     "plotly==5.24.1",
     "polars==1.15.0",
