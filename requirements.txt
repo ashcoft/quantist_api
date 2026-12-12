@@ -155,7 +155,7 @@ python-dateutil==2.8.2
     # via
     #   google-cloud-bigquery
     #   pandas
-python-dotenv==1.0.1
+python-dotenv==1.2.2
     # via
     #   quantist-api (pyproject.toml)
     #   uvicorn
