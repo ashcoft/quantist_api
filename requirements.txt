@@ -159,7 +159,7 @@ python-dotenv==1.0.1
     # via
     #   quantist-api (pyproject.toml)
     #   uvicorn
-python-multipart==0.0.17
+python-multipart==0.0.31
     # via fastapi
 pytz==2024.1
     # via pandas
