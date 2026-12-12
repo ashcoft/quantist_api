@@ -137,7 +137,7 @@ protobuf==5.29.6
     #   proto-plus
 psycopg==3.2.3
     # via quantist-api (pyproject.toml)
-pyarrow==18.1.0
+pyarrow==23.0.1
     # via quantist-api (pyproject.toml)
 pyasn1==0.6.5
     # via
