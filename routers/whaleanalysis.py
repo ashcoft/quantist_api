@@ -543,9 +543,9 @@ async def get_broker_data(
 		stock_bf_full = await stock_bf_full.fit()
 
 		if api_type == dp.ListBrokerApiType.brokerflow:
-			data = stock_bf_full.wf_indicators.to_dict(orient="index")
+			data = stock_bf_full.wf_indicators.to_dict(orient="index"),
 		elif api_type == dp.ListBrokerApiType.brokercluster:
-			data = stock_bf_full.broker_features.to_dict(orient="index")
+			data = stock_bf_full.broker_features.to_dict(orient="index"),
 		elif api_type == dp.ListBrokerApiType.all:
 			flow = stock_bf_full.wf_indicators
 			cluster = stock_bf_full.broker_features
