@@ -1,24 +1,26 @@
 from __future__ import annotations
+
+import asyncio
+import datetime
 from typing import Literal
 
-from sqlalchemy import ScalarSelect
-from fastapi_globals import g
-
-import datetime
-from dateutil.relativedelta import relativedelta
-import pandas as pd
 import numpy as np
-from sqlalchemy.sql import func, desc, asc
-import asyncio
+import pandas as pd
+from dateutil.relativedelta import relativedelta
+from sqlalchemy import ScalarSelect
+from sqlalchemy.sql import asc, desc, func
+
 import database as db
 import dependencies as dp
+from fastapi_globals import g
 from quantist_library import genchart
+
 from .helper import Bin
 
 pd.options.mode.copy_on_write = True
 pd.options.future.infer_string = True # type: ignore
 
-class StockFFFull():
+class StockFFFull:
 	def __init__(self,
 		stockcode: str | None = None,
 		startdate: datetime.date | None = None,
@@ -68,12 +70,12 @@ class StockFFFull():
 				list_stock:pd.DataFrame = g.LIST_STOCK
 			else:
 				list_stock:pd.DataFrame = await db.get_list_stock()
-			
+
 			if self.stockcode in list_stock["code"].values:
 				self.type = 'stock'
 			else:
 				raise KeyError("There is no such stock code in the database.")
-			
+
 		# Data Parameter
 		default_months_range = int(default_ff['default_months_range']) if self.startdate is None else 0
 		self.enddate = datetime.date.today() if self.enddate is None else self.enddate
@@ -105,7 +107,7 @@ class StockFFFull():
 				preoffset_period_param = preoffset_period_param,
 				dbs = self.dbs
 				)
-		
+
 		# Foreign Flow Indicators
 		self.wf_indicators = await self.calc_wf_indicators(raw_data,\
 			self.period_mf,self.period_prop,self.period_pricecorrel,self.period_mapricecorrel,self.period_vwap,\
@@ -113,7 +115,7 @@ class StockFFFull():
 			self.pow_medium_pricecorrel,self.pow_medium_mapricecorrel,\
 			preoffset_period_param
 			)
-		
+
 		self.bin_obj:Bin = Bin(data=self.wf_indicators)
 		self.bin_obj:Bin = await self.bin_obj.fit()
 
@@ -154,21 +156,21 @@ class StockFFFull():
 			db.StockData.foreignbuy,
 			db.StockData.foreignsell
 		).filter(db.StockData.code == stockcode) # type: ignore
-		
+
 		# Main Query
 		qry_main = qry.filter(db.StockData.date.between(startdate, enddate)).order_by(db.StockData.date.asc())
-		
+
 		# Main Query Fetching
 		raw_data_main = pd.read_sql(sql=qry_main.statement, con=dbs.bind, parse_dates=["date"]).reset_index(drop=True).set_index("date") # type: ignore
-		
+
 		# Check how many row is returned
 		if raw_data_main.shape[0] == 0:
 			raise ValueError("No data available inside date range")
-		
+
 		# Update self.startdate and self.enddate to available date in database
 		self.startdate = raw_data_main.index[0].date() # type: ignore # Assign self.startdate to new defined startdate
 		self.enddate = raw_data_main.index[-1].date() # type: ignore # Assign self.enddate to new defined enddate
-		
+
 		# Pre-Data Query
 		startdate = self.startdate
 		qry_pre = qry.filter(db.StockData.date < startdate)\
@@ -192,7 +194,7 @@ class StockFFFull():
 		# End of Method: Return or Assign Attribute
 		return raw_data
 
-	async def __get_composite_raw_data(self, 
+	async def __get_composite_raw_data(self,
 		dbs:db.Session = next(db.get_dbs()),
 		startdate: datetime.date | None = None,
 		enddate: datetime.date = datetime.date.today(),
@@ -217,21 +219,21 @@ class StockFFFull():
 		.join(db.IndexTransactionCompositeForeign,
 			db.IndexTransactionCompositeForeign.date == db.IndexData.date
 		)
-		
+
 		# Main Query
 		qry_main = qry.filter(db.IndexData.date.between(startdate, enddate)).order_by(db.IndexData.date.asc())
-		
+
 		# Main Query Fetching
 		raw_data_main = pd.read_sql(sql=qry_main.statement, con=dbs.bind, parse_dates=["date"]).reset_index(drop=True).set_index('date') # type: ignore
-		
+
 		# Check how many row is returned
 		if raw_data_main.shape[0] == 0:
 			raise ValueError("No data available inside date range")
-		
+
 		# Update self.startdate and self.enddate to available date in database
 		self.startdate = raw_data_main.index[0].date() # type: ignore # Assign self.startdate to new defined startdate
 		self.enddate = raw_data_main.index[-1].date() # type: ignore # Assign self.enddate to new defined enddate
-		
+
 		# Pre-Data Query
 		startdate = self.startdate
 		qry_pre = qry.filter(db.IndexData.date < startdate)\
@@ -272,7 +274,7 @@ class StockFFFull():
 		raw_data['fsval'] = raw_data['close']*raw_data['foreignsell']
 		raw_data['netvol'] = raw_data['foreignbuy']-raw_data['foreignsell']
 		raw_data['netval'] = raw_data['fbval']-raw_data['fsval']
-		
+
 		# FF
 		raw_data['valflow'] = raw_data['netval'].cumsum()
 
@@ -290,16 +292,16 @@ class StockFFFull():
 		# pricecorrel
 		raw_data['pricecorrel'] = raw_data['close'].diff().rolling(window=period_pricecorrel)\
 			.corr(raw_data['valflow'].diff())
-		
+
 		# MAPriceCorrel
 		raw_data['mapricecorrel'] = raw_data['pricecorrel'].rolling(window=period_mapricecorrel).mean()
-		
+
 		# VWAP
 		raw_data['vwap'] = (raw_data['netval'].rolling(window=period_vwap).apply(lambda x: x[x>0].sum()))\
 			/(raw_data['netvol'].rolling(window=period_vwap).apply(lambda x: x[x>0].sum()))
-		
+
 		raw_data['vwap'] = raw_data['vwap'].mask(raw_data['vwap'].le(0)).ffill()
-		
+
 		# Pow
 		raw_data['pow'] = \
 			np.where(
@@ -337,8 +339,8 @@ class StockFFFull():
 			return await genchart.fig_to_json(fig)
 		else:
 			return fig
-	
-class ForeignRadar():
+
+class ForeignRadar:
 	def __init__(self,
 		startdate: datetime.date | None = None,
 		enddate: datetime.date = datetime.date.today(),
@@ -374,7 +376,7 @@ class ForeignRadar():
 		assert self.screener_min_value is not None
 		assert self.screener_min_frequency is not None
 		assert self.screener_min_prop is not None
-		
+
 		# Get filtered stockcodes
 		filtered_stockcodes:pd.Series = await self._get_stockcodes(
 			screener_min_value=self.screener_min_value,
@@ -401,7 +403,7 @@ class ForeignRadar():
 		# Check how many row is returned
 		if stocks_raw_data.shape[0] == 0:
 			raise ValueError("No data available inside date range")
-		
+
 		# Set startdate and enddate based on data availability
 		self.startdate = stocks_raw_data['date'].min().date()
 		self.enddate = stocks_raw_data['date'].max().date()
@@ -419,7 +421,7 @@ class ForeignRadar():
 			)
 			composite_radar_indicators:pd.DataFrame = await self.calc_radar_indicators(\
 				stocks_raw_data=composite_raw_data,y_axis_type=self.y_axis_type)
-			
+
 			self.radar_indicators = pd.concat([self.radar_indicators,composite_radar_indicators])
 
 		# Not to be ran inside init, but just as a method that return plotly fig
@@ -433,18 +435,18 @@ class ForeignRadar():
 			default_radar = g.DEFAULT_PARAM
 		else:
 			default_radar = await db.get_default_param()
-		
+
 		self.period_mf = int(default_radar['default_radar_period_mf']) if self.startdate is None else None # type: ignore
 		self.period_pricecorrel = int(default_radar['default_radar_period_pricecorrel']) if self.startdate is None else None # type: ignore
 		self.screener_min_value = int(default_radar['default_screener_min_value']) if self.screener_min_value is None else self.screener_min_value # type: ignore
 		self.screener_min_frequency = int(default_radar['default_screener_min_frequency']) if self.screener_min_frequency is None else self.screener_min_frequency # type: ignore
 		self.screener_min_prop = int(default_radar['default_screener_min_prop']) if self.screener_min_prop is None else self.screener_min_prop # type: ignore
-		
+
 		self.radar_period = int(default_radar['default_radar_period']) if self.radar_period is None else self.radar_period # type: ignore
 
 		return default_radar
-		
-	
+
+
 	async def _get_stockcodes(self,
 		screener_min_value: int = 5000000000,
 		screener_min_frequency: int = 1000,
@@ -467,7 +469,7 @@ class ForeignRadar():
 					(db.ListStock.foreignsellval > 0) &
 					(((db.ListStock.foreignsellval+db.ListStock.foreignbuyval)/(db.ListStock.value*2)) > (screener_min_prop/100)) &
 					(db.ListStock.code.not_in(stockcode_excludes_lower))) # type: ignore
-		
+
 		# Query Fetching: filtered_stockcodes
 		return pd.Series(pd.read_sql(sql=qry.statement,con=dbs.bind).reset_index(drop=True)['code']) # type: ignore
 
@@ -490,9 +492,9 @@ class ForeignRadar():
 				.subquery()
 			# Ambil tanggal minimum yang pada akhirnya akan dijadikan sebagai startdate
 			sub_qry = dbs.query(func.min(sub_qry.c.date)).scalar_subquery()
-			
+
 			startdate = sub_qry
-			
+
 		# else:
 			# startdate = startdate
 
@@ -506,10 +508,10 @@ class ForeignRadar():
 			.filter(db.StockData.code.in_(filtered_stockcodes.to_list()))\
 			.filter(db.StockData.date.between(startdate,enddate))\
 			.order_by(db.StockData.code.asc(),db.StockData.date.asc())
-			
+
 		# Query Fetching: stocks raw data
 		return pd.read_sql(sql=qry.statement,con=dbs.bind,parse_dates=["date"]).reset_index(drop=True) # type: ignore
-	
+
 	async def __get_composite_raw_data(self,
 		startdate:datetime.date | ScalarSelect | None =None,
 		enddate:datetime.date | ScalarSelect | None =None,
@@ -528,12 +530,12 @@ class ForeignRadar():
 				.subquery()
 			# Ambil tanggal minimum yang pada akhirnya akan dijadikan sebagai startdate
 			sub_qry = dbs.query(func.min(sub_qry.c.date)).scalar_subquery()
-			
+
 			startdate = sub_qry
 
 		# else:
 			# startdate = startdate
-		
+
 		# Main Query
 		qry = dbs.query(
 			db.IndexData.code,
@@ -556,13 +558,13 @@ class ForeignRadar():
 		stocks_raw_data:pd.DataFrame,
 		y_axis_type:dp.ListRadarType = dp.ListRadarType.correlation,
 		) -> pd.DataFrame:
-		
+
 		radar_indicators = pd.DataFrame()
 
 		# Y axis: mf
 		stocks_raw_data['netval'] = stocks_raw_data['close']*\
 			(stocks_raw_data['foreignbuy']-stocks_raw_data['foreignsell'])
-		
+
 		# Radar data subset
 		if self.period_mf is not None:
 			radar_data = stocks_raw_data.groupby('code').tail(self.period_mf)
@@ -579,7 +581,7 @@ class ForeignRadar():
 			radar_indicators[y_axis_type] = stocks_raw_data.set_index(['code','date'])\
 				.groupby('code').diff().groupby('code')[['fvalflow','close']]\
 				.corr(method='pearson').iloc[0::2,-1].droplevel(1)
-				
+
 		elif y_axis_type == dp.ListRadarType.changepercentage:
 			radar_indicators[y_axis_type] = \
 				(radar_data.groupby(by='code')['close'].last()- \
@@ -587,9 +589,9 @@ class ForeignRadar():
 				radar_data.groupby(by='code')['close'].first()
 		else:
 			raise ValueError("Not a valid radar type")
-		
+
 		return radar_indicators
-	
+
 	async def chart(self,media_type:str | None = None):
 		assert isinstance(self.startdate, datetime.date)
 
@@ -618,7 +620,7 @@ class ScreenerBase(ForeignRadar):
 		screener_min_prop:int | None = None,
 		period_mf: int | None = None,
 		period_pricecorrel: int | None = None,
-		dbs: db.Session = next(db.get_dbs())		
+		dbs: db.Session = next(db.get_dbs())
 		) -> None:
 
 		super().__init__(
@@ -706,12 +708,12 @@ class ScreenerMoneyFlow(ScreenerBase):
 
 		self.accum_or_distri: Literal[dp.ScreenerList.most_accumulated,dp.ScreenerList.most_distributed] = accum_or_distri
 		self.n_stockcodes: int = n_stockcodes
-	
+
 	async def screen(self) -> ScreenerMoneyFlow:
 		# Get default param: self.period_mf, self.period_pricecorrel, self.screener_min_value, self.screener_min_frequency, self.screener_min_prop, self.bar_range
 		# Get processed self.startdate, self.filtered_stockcodes
 		await super()._fit_base()
-		
+
 		# get ranked, filtered, and pre-calculated indicator data of filtered_stockcodes
 		self.top_stockcodes, self.startdate, self.enddate, self.bar_range = await self._get_mf_top_stockcodes(
 			enddate = self.enddate,
@@ -726,7 +728,7 @@ class ScreenerMoneyFlow(ScreenerBase):
 		)
 
 		return self
-	
+
 	async def _get_mf_top_stockcodes(self,
 		enddate: datetime.date,
 		filtered_stockcodes: pd.Series,
@@ -738,7 +740,7 @@ class ScreenerMoneyFlow(ScreenerBase):
 		period_pricecorrel: int | None = None,
 		dbs: db.Session = next(db.get_dbs())
 		) -> tuple[pd.DataFrame, datetime.date, datetime.date, int]:
-		
+
 		# Get the top code
 		sub_qry_1 = dbs.query(
 			db.StockData.code,
@@ -782,12 +784,12 @@ class ScreenerMoneyFlow(ScreenerBase):
 		# Check raw_data row, if zero, raise error: data not available
 		if raw_data.shape[0] == 0:
 			raise ValueError(f'No data available between {startdate} and {enddate}')
-		
+
 		top_stockcodes:pd.DataFrame = pd.DataFrame()
 		top_stockcodes['pricecorrel'] = raw_data\
 			.groupby('code').diff().groupby('code')[["close","netvol"]]\
 			.corr(method='pearson').iloc[0::2,-1].droplevel(1)
-		
+
 		# Only get raw_data between startdate and enddate
 		if not isinstance(startdate, datetime.date):
 			# If radar_period is not None, get n last rows of raw_data for each code group based on radar_period
@@ -809,7 +811,7 @@ class ScreenerMoneyFlow(ScreenerBase):
 			top_stockcodes = top_stockcodes.sort_values(by='mf', ascending=True)
 		else:
 			top_stockcodes = top_stockcodes.sort_values(by='mf', ascending=False)
-		
+
 		# Update startdate and enddate based on raw_data
 		startdate = raw_data.index.get_level_values('date').min()
 		enddate = raw_data.index.get_level_values('date').max()
@@ -910,7 +912,7 @@ class ScreenerVWAP(ScreenerBase):
 			stocklist = await self._get_vwap_breakdown(raw_data=self.raw_data)
 		else:
 			raise ValueError(f'Invalid screener_vwap_criteria: {self.screener_vwap_criteria}')
-		
+
 		# Get data from stocklist
 		self.top_data:pd.DataFrame
 		self.stocklist, self.top_data = await self._get_data_from_stocklist(
@@ -921,7 +923,7 @@ class ScreenerVWAP(ScreenerBase):
 		self.top_stockcodes = self.top_data[['close','vwap']].groupby(level='code').last()
 		self.top_stockcodes['mf'] = self.top_data['netval'].groupby(level='code').sum()
 		self.top_stockcodes = self.top_stockcodes.sort_values('mf', ascending=False)
-		
+
 		return self
 
 
@@ -944,7 +946,7 @@ class ScreenerVWAP(ScreenerBase):
 		.filter(db.StockData.code.notin_(stockcode_excludes))\
 		.filter(db.StockData.date.between(startdate,enddate))\
 		.order_by(db.StockData.code, db.StockData.date)
-		
+
 		# Main Query Fetching
 		raw_data = pd.read_sql(sql=qry.statement, con=dbs.bind, parse_dates=['date']).reset_index(drop=True).sort_values(['code','date']).set_index(['code','date']) # type: ignore
 		# Update startdate and enddate based on raw_data
@@ -973,7 +975,7 @@ class ScreenerVWAP(ScreenerBase):
 		.filter(db.StockData.date >= pre_startdate)\
 		.order_by(db.StockData.code, db.StockData.date)
 		pre_raw_data = pd.read_sql(sql=qry.statement, con=dbs.bind, parse_dates=['date']).reset_index(drop=True).sort_values(['code','date']).set_index(['code','date']) # type: ignore
-		
+
 		# Concat data
 		raw_data = pd.concat([pre_raw_data, raw_data], axis=0)
 
@@ -994,7 +996,7 @@ class ScreenerVWAP(ScreenerBase):
 
 		return startdate, enddate, bar_range, raw_data
 
-	async def _get_data_from_stocklist(self, 
+	async def _get_data_from_stocklist(self,
 		raw_data: pd.DataFrame,
 		stocklist: list,
 		n_stockcodes: int
@@ -1006,7 +1008,7 @@ class ScreenerVWAP(ScreenerBase):
 
 		# Get data from stocklist
 		top_data = raw_data.loc[raw_data.index.get_level_values('code').isin(stocklist)]
-		
+
 		return stocklist, top_data
 
 	async def _get_vwap_rally(self, raw_data: pd.DataFrame) -> list:
@@ -1036,7 +1038,7 @@ class ScreenerVWAP(ScreenerBase):
 		top_data['close_morethan_vwap'] = top_data['close'] >= top_data['vwap']
 		top_data['breakout'] = top_data.groupby(level='code').rolling(window=2)['close_morethan_vwap']\
 			.apply(lambda x: (x.iloc[0] == False) & (x.iloc[1] == True)).droplevel(0)  # noqa: E712
-		
+
 		# Get stockcodes with breakout
 		stocklist = top_data['breakout'].groupby(level='code').any()
 		stocklist = stocklist[stocklist].index.tolist()
@@ -1054,7 +1056,7 @@ class ScreenerVWAP(ScreenerBase):
 		top_data['close_lessthan_vwap'] = top_data['close'] <= top_data['vwap']
 		top_data['breakdown'] = top_data.groupby(level='code').rolling(window=2)['close_lessthan_vwap']\
 			.apply(lambda x: (x.iloc[0] == False) & (x.iloc[1] == True)).droplevel(0) # noqa: E712
-		
+
 		# Get stockcodes with breakdown
 		stocklist = top_data['breakdown'].groupby(level='code').any()
 		stocklist = stocklist[stocklist].index.tolist()
@@ -1086,10 +1088,10 @@ class ScreenerVProfile(ScreenerBase):
 		)
 
 		self.n_stockcodes: int = n_stockcodes
-	
+
 	async def screen(self) -> ScreenerVProfile:
 		await super()._fit_base(predata='vprofile')
-		
+
 		# Get self.raw_data, and update self.startdate, self.enddate
 		self.startdate: datetime.date
 		self.enddate: datetime.date
@@ -1101,15 +1103,15 @@ class ScreenerVProfile(ScreenerBase):
 			filtered_stockcodes=self.filtered_stockcodes,
 			stockcode_excludes=self.stockcode_excludes,
 			dbs=self.dbs)
-		
+
 		# Get stocklist
 		self.stocklist = await self._get_vprofile_stocklist(raw_data=self.raw_data)
 
 		# Get top_stockcodes
 		self.stocklist, self.top_stockcodes = await self._get_data_from_stocklist(n_stockcodes=self.n_stockcodes)
-		
+
 		return self
-	
+
 	async def _vprofile_prep(
 		self,
 		startdate: datetime.date,
@@ -1144,18 +1146,18 @@ class ScreenerVProfile(ScreenerBase):
 		raw_data['valflow'] = raw_data.groupby('code')['netval'].cumsum()
 		close_valflow_corr:pd.Series = raw_data.groupby(level='code').diff().groupby(level='code')[["close","valflow"]]\
 			.corr(method='pearson').iloc[0::2,-1].droplevel(1) # type: ignore
-		
+
 		bar_range = int(raw_data.groupby(level='code').size().max()) # type: ignore
 
 		return startdate, enddate, bar_range, raw_data, close_valflow_corr
-	
+
 	async def _get_vprofile_stocklist(self, raw_data: pd.DataFrame) -> list[str]:
 		assert isinstance(self.radar_period, int)
 		results = await asyncio.gather(*[self._get_vprofile_inside(self.radar_period, data_group) for code, data_group in raw_data.groupby(level='code', group_keys=False)])
 		results_series = pd.Series(dict(results))
 		stocklist = results_series[results_series].index.tolist()
 		return stocklist
-	
+
 	async def _get_vprofile_inside(self, checking_period:int, data:pd.DataFrame) -> tuple[str, bool]:
 		# Get code from level 0 index of data
 		code:str = data.index.get_level_values('code')[0] # type: ignore
@@ -1175,7 +1177,7 @@ class ScreenerVProfile(ScreenerBase):
 		is_inside_interval = any(last_close.apply(lambda x: any(x in interval for interval in trading_zone)))
 
 		return code, is_inside_interval
-	
+
 	async def _get_data_from_stocklist(self,n_stockcodes: int) -> tuple[list[str], pd.DataFrame]:
 		assert isinstance(self.radar_period, int), 'radar_period must be int'
 		# Get raw_data that has level 0 index (code) in self.stocklist
@@ -1183,11 +1185,11 @@ class ScreenerVProfile(ScreenerBase):
 
 		# Sum netval in the last self.radar_period for each code
 		mf = raw_data.groupby(level='code').tail(self.radar_period).groupby(level='code')['netval'].sum()
-		
+
 		# Get top n_stockcodes
 		stocklist = mf.nlargest(n_stockcodes).index.tolist()
 		raw_data = raw_data.loc[raw_data.index.get_level_values('code').isin(stocklist)]
-		
+
 		# Compile top_stockcodes
 		top_stockcodes:pd.DataFrame
 		top_stockcodes = raw_data[['close']].groupby(level='code').last()

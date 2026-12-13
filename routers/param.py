@@ -1,6 +1,7 @@
-from fastapi import APIRouter, status, Depends
-import dependencies as dp
+from fastapi import APIRouter, Depends, status
+
 import database as db
+import dependencies as dp
 from lib import timeit
 
 # ==========
@@ -37,7 +38,7 @@ async def get_dataparam(key:str|None = None, dbs: db.Session = Depends(db.get_db
 		return dbs.query(db.DataParam).all()
 	if key:
 		return dbs.query(db.DataParam).filter(db.DataParam.param == key).all() # type: ignore
-	
+
 	return None
 
 @router.get("/list/{list_category}", response_model=list[dp.ListCode], response_model_exclude_unset=True)

@@ -1,8 +1,11 @@
-from fastapi import APIRouter, status, Request, Depends
+import os
+
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-import os
+
 from lib import timeit
+
 
 # Format newRequest format for Jinja2
 def format_newRequest(request: Request) -> Request:

@@ -1,6 +1,8 @@
-from pydantic import BaseModel
-from enum import Enum
 from decimal import Decimal
+from enum import Enum
+
+from pydantic import BaseModel
+
 
 # ==========
 # Pydantics Database Schema

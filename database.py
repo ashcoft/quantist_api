@@ -3,13 +3,11 @@
 # ==========
 # Import Package
 import os
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy import Column, Integer, String, Date, Numeric
-from sqlalchemy.orm import Session
 
 import pandas as pd
+from sqlalchemy import Column, Date, Integer, Numeric, String, create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import Session, sessionmaker
 
 env: str = os.getenv("ENV_PROD_DEV", "DEV")
 
@@ -45,7 +43,7 @@ elif env == "PROD":
 
 else:
 	raise ValueError("ENV_PROD_DEV must be DEV or PROD")
-	
+
 SessionLocal: sessionmaker = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 Base.metadata.bind = engine
