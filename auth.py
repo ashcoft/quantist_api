@@ -1,7 +1,8 @@
-from fastapi import Security, HTTPException, status
-from fastapi.security.api_key import APIKeyHeader
-import os
 import json
+import os
+
+from fastapi import HTTPException, Security, status
+from fastapi.security.api_key import APIKeyHeader
 
 # Get string of dict of REGISTERED_API_KEYS from environment variables
 # Then the string converted to dict by json.loads
@@ -14,7 +15,7 @@ api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 # Security function by API Key for fastapi
 async def get_api_key(api_key: str = Security(api_key_header)):
-    if api_key not in REGISTERED_API_KEYS.keys():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
-    print(f"{REGISTERED_API_KEYS[api_key]} is connected.")
-    return REGISTERED_API_KEYS[api_key]
+	if api_key not in REGISTERED_API_KEYS.keys():
+		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
+	print(f"{REGISTERED_API_KEYS[api_key]} is connected.")
+	return REGISTERED_API_KEYS[api_key]

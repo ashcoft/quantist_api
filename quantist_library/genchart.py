@@ -1,13 +1,16 @@
 import datetime
-import pandas as pd
-import numpy as np
 import json
 import textwrap
-from plotly.utils import PlotlyJSONEncoder
-import plotly.graph_objects as go
+
+import numpy as np
+import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from plotly.utils import PlotlyJSONEncoder
+
 import dependencies as dp
+
 from .helper import Bin
 
 pd.options.mode.copy_on_write = True
@@ -40,7 +43,7 @@ async def quantist_stock_chart(
 	else:
 		abv = "W"
 		method = "Whale"
-	
+
 	optimum_corr = np.nan if optimum_corr is None else optimum_corr
 	bin_obj = Bin(data=wf_indicators) if bin_obj is None else bin_obj
 	bin_obj.nbins += 1
@@ -110,7 +113,7 @@ async def quantist_stock_chart(
 		),
 		row=2,col=1,secondary_y=False,
 	)
-	
+
 	# Holding Composition
 	if holding_composition is not None:
 		# Append scrpless_ratio*100 to month_list text separate by |
@@ -166,7 +169,7 @@ async def quantist_stock_chart(
 	fig.update_xaxes(title_text="Date", row=2, col=1, showgrid=True)
 	fig.update_xaxes(title_text="Scripless % | Date", row=1, col=2, showgrid=True, showticklabels=True)
 	fig.update_xaxes(rangeslider={"autorange":True, "visible":False})
-	fig.update_xaxes(col=1, rangebreaks=[dict(values=dt_breaks)])
+	fig.update_xaxes(col=1, rangebreaks=[{"values": dt_breaks}])
 
 	fig.update_layout({f"xaxis{val_profile_index}":{'anchor': 'y', 'overlaying': 'x','showgrid':False,"visible":False}})
 
@@ -178,7 +181,7 @@ async def quantist_stock_chart(
 		pricecorrel_color = "Yellow"
 	else:
 		pricecorrel_color = "Red"
-	pricecorrel = "{:.2f}%".format(pricecorrel*100)
+	pricecorrel = f"{pricecorrel*100:.2f}%"
 
 	mapricecorrel = float(wf_indicators.loc[wf_indicators.index[-1],'mapricecorrel']) # type:ignore
 	if mapricecorrel >= 0.7:
@@ -187,8 +190,8 @@ async def quantist_stock_chart(
 		mapricecorrel_color = "Yellow"
 	else:
 		mapricecorrel_color = "Red"
-	mapricecorrel = "{:.2f}%".format(mapricecorrel*100)
-	
+	mapricecorrel = f"{mapricecorrel*100:.2f}%"
+
 	pow = int(wf_indicators.loc[wf_indicators.index[-1],'pow']) # type:ignore
 	if pow == 3:
 		pow_text = "<span style='color:SpringGreen'>High</span>"
@@ -196,29 +199,29 @@ async def quantist_stock_chart(
 		pow_text = "<span style='color:Yellow'>Medium</span>"
 	else:
 		pow_text = "<span style='color:Red'>Low</span>"
-	
+
 	fig.add_annotation(xref="x domain",yref="paper",xanchor="left",yanchor="bottom",x=0,y=1,
 		text = f"<b>Date: {end_temp.strftime('%Y-%m-%d')}</b> \
-			<b>Close</b>: {'{:0.0f}'.format(wf_indicators.close[-1])}\
-			<b>{abv}-VWAP({period_vwap if period_vwap is not None else ''})</b>: {'{:0.0f}'.format(wf_indicators.vwap[-1])}\
-			<b>{abv}-Prop({period_prop if period_prop is not None else ''})</b>: {'{:.2f}%'.format(wf_indicators.prop[-1]*100)}\
-			<b>{abv}-NetProp({period_prop if period_prop is not None else ''})</b>: {'{:.2f}%'.format(wf_indicators.netprop[-1]*100)}\
+			<b>Close</b>: {f'{wf_indicators.close[-1]:0.0f}'}\
+			<b>{abv}-VWAP({period_vwap if period_vwap is not None else ''})</b>: {f'{wf_indicators.vwap[-1]:0.0f}'}\
+			<b>{abv}-Prop({period_prop if period_prop is not None else ''})</b>: {f'{wf_indicators.prop[-1]*100:.2f}%'}\
+			<b>{abv}-NetProp({period_prop if period_prop is not None else ''})</b>: {f'{wf_indicators.netprop[-1]*100:.2f}%'}\
 			<br><b>{abv}-Corr({period_pricecorrel if period_pricecorrel is not None else ''})</b>: <span style='color:{pricecorrel_color}'>{pricecorrel}</span>\
 			<b>MA {abv}-Corr({period_mapricecorrel if period_mapricecorrel is not None else ''})</b>: <span style='color:{mapricecorrel_color}'>{mapricecorrel}</span>\
 			<b>{abv}-Power</b>: {pow_text}",
-		font=dict(),align="left",
+		font={},align="left",
 		showarrow=False
 	)
-	
+
 	fig.add_annotation(xref="x domain",yref="paper",xanchor="right",yanchor="bottom",x=1,y=1,
 		text=f"<b>Method: <span style='color:Fuchsia'>{method} Flow</span></b> | <b>Chart by Quantist.io</b>",
-		font=dict(),align="right",
+		font={},align="right",
 		showarrow=False
 	)
 
 	if selected_broker is not None:
 		fig.add_annotation(xref="x2 domain",yref="paper",xanchor="right",yanchor="bottom",x=1,y=-0.05,
-			text=f"Clustering Info<br>N: {optimum_n_selected_cluster} | Corr: {'{:.2f}%'.format(optimum_corr*100)}<br>Selected Broker: {html_wrap(str(selected_broker),28,2)}",
+			text=f"Clustering Info<br>N: {optimum_n_selected_cluster} | Corr: {f'{optimum_corr*100:.2f}%'}<br>Selected Broker: {html_wrap(str(selected_broker),28,2)}",
 			align="right",
 			showarrow=False
 		)
@@ -231,7 +234,7 @@ async def quantist_stock_chart(
 	fig.update_layout(legend={"orientation":"h","y":-0.075, "traceorder":"normal"})
 	fig.update_layout(template="plotly_dark",paper_bgcolor="#121212",plot_bgcolor="#121212")
 	fig.update_layout(dragmode="pan")
-	fig.update_layout(margin=dict(l=0,r=0,b=50,t=75,pad=0))
+	fig.update_layout(margin={"l": 0,"r": 0,"b": 50,"t": 75,"pad": 0})
 
 	return fig
 
@@ -255,12 +258,12 @@ async def radar_chart(
 		name="Whale Radar",
 		marker_color="#BB86FC"
 		))
-	
+
 	# UPDATE AXES
 	fig.update_yaxes(title_text=y_axis_type.capitalize(), showgrid=True, zerolinewidth=3)
 	fig.update_xaxes(title_text="Money Flow",showgrid=True,zerolinewidth=3)
 	fig.update_xaxes(rangeslider={"autorange":True,"visible":False})
-	
+
 	# ANNOTATION
 	fig.add_annotation(xref="paper",yref="paper",xanchor="left",yanchor="bottom",x=0,y=1,
 		text=f"<b>Chart by Quantist.io</b> | <b>Method: <span style='color:#BB86FC'>{method} Flow</span></b> | Data date: {startdate.strftime('%Y-%m-%d')} - {enddate.strftime('%Y-%m-%d')}",
@@ -278,26 +281,26 @@ async def radar_chart(
 		q2 = "DISTRIBUTION AREA"
 		q3 = "MARKUP AREA"
 		q4 = "MARKDOWN AREA"
-	fig.add_annotation(xref="x domain",yref="y domain",x=1,y=1,text=f"<b>{q1}</b>",showarrow=False,font=dict(color="#BB86FC"))
-	fig.add_annotation(xref="x domain",yref="y domain",x=0,y=1,text=f"<b>{q2}</b>",showarrow=False,font=dict(color="#BB86FC"))
-	fig.add_annotation(xref="x domain",yref="y domain",x=0,y=0,text=f"<b>{q3}</b>",showarrow=False,font=dict(color="#BB86FC"))
-	fig.add_annotation(xref="x domain",yref="y domain",x=1,y=0,text=f"<b>{q4}</b>",showarrow=False,font=dict(color="#BB86FC"))
+	fig.add_annotation(xref="x domain",yref="y domain",x=1,y=1,text=f"<b>{q1}</b>",showarrow=False,font={"color": "#BB86FC"})
+	fig.add_annotation(xref="x domain",yref="y domain",x=0,y=1,text=f"<b>{q2}</b>",showarrow=False,font={"color": "#BB86FC"})
+	fig.add_annotation(xref="x domain",yref="y domain",x=0,y=0,text=f"<b>{q3}</b>",showarrow=False,font={"color": "#BB86FC"})
+	fig.add_annotation(xref="x domain",yref="y domain",x=1,y=0,text=f"<b>{q4}</b>",showarrow=False,font={"color": "#BB86FC"})
 
 	# TITLE
 	fig.update_layout(title={"text":f"<b>{method} Radar</b>", "x":0.5})
-	
+
 	# UPDATE_LAYOUT GLOBAL DEFAULT TEMPLATE
 	fig.update_layout(legend={"orientation":"h","y":-0.1})
 	fig.update_layout(template="plotly_dark",paper_bgcolor="#121212",plot_bgcolor="#121212")
 	fig.update_layout(dragmode="pan")
-	fig.update_layout(margin=dict(l=0,r=0,b=0,t=50,pad=0))
-	
+	fig.update_layout(margin={"l": 0,"r": 0,"b": 0,"t": 50,"pad": 0})
+
 	return fig
 
 async def broker_cluster_chart(broker_features: pd.DataFrame, broker_nval_last: pd.Series, code:str, startdate: datetime.date, enddate: datetime.date) -> go.Figure:
 	# Make subplots with 2 columns, 1 row. Left column is scatter (70%), right column for table (30%)
 	fig = make_subplots(
-		rows=1, cols=2, 
+		rows=1, cols=2,
 		column_widths=[0.7, 0.3], horizontal_spacing=0.02,
 		specs=[[{"type": "scatter"}, {"type": "table"}]],
 		subplot_titles=(
@@ -314,21 +317,21 @@ async def broker_cluster_chart(broker_features: pd.DataFrame, broker_nval_last: 
 			text=broker_features.index,
 			mode='markers+text',
 			textposition='bottom center',
-			marker=dict(
-				size=15,
-				color=broker_features['cluster'],
-				colorscale=px.colors.qualitative.G10,
-				showscale=False,
-				line_width=1,
-				symbol=broker_features['cluster']
-			),
-			textfont=dict(size=20, color='white'),
+			marker={
+				"size": 15,
+				"color": broker_features['cluster'],
+				"colorscale": px.colors.qualitative.G10,
+				"showscale": False,
+				"line_width": 1,
+				"symbol": broker_features['cluster']
+			},
+			textfont={"size": 20, "color": 'white'},
 		),
 		row=1, col=1
 	)
 	# Update Axis Title
-	fig.update_xaxes(title=dict(text="Price-Transaction Movement Correlation", font_size=15), tickfont=dict(size=15), row=1, col=1)
-	fig.update_yaxes(title=dict(text="Total Transaction Value", font_size=15), tickfont=dict(size=15), row=1, col=1)
+	fig.update_xaxes(title={"text": "Price-Transaction Movement Correlation", "font_size": 15}, tickfont={"size": 15}, row=1, col=1)
+	fig.update_yaxes(title={"text": "Total Transaction Value", "font_size": 15}, tickfont={"size": 15}, row=1, col=1)
 
 	# Add table trace
 	# Get broker name set with maximum corr_cluster
@@ -343,43 +346,43 @@ async def broker_cluster_chart(broker_features: pd.DataFrame, broker_nval_last: 
 	# Fill Color is #00A08B for 1st and 2nd column, #AF0038 for 3rd and 4th column, and #9467BD specially if broker is in list_max_broker
 	fig.add_trace(
 		go.Table(
-			header=dict(
-				values=["<b>Broker</b>", "<b>Net Buy</b>", "<b>Broker</b>", "<b>Net Sell</b>"],
-				font_size=15,
-				align="center"
-			),
-			cells=dict(
-				values=[
+			header={
+				"values": ["<b>Broker</b>", "<b>Net Buy</b>", "<b>Broker</b>", "<b>Net Sell</b>"],
+				"font_size": 15,
+				"align": "center"
+			},
+			cells={
+				"values": [
 					pos_broker_nval_last.index,
 					pos_broker_nval_last.values,
 					neg_broker_nval_last.index,
 					neg_broker_nval_last.values,
 				],
-				fill_color=[
+				"fill_color": [
 					["#9467BD" if x in list_max_broker else "#00A08B" for x in pos_broker_nval_last.index],
 					["#9467BD" if x in list_max_broker else "#00A08B" for x in pos_broker_nval_last.index],
 					["#9467BD" if x in list_max_broker else "#AF0038" for x in neg_broker_nval_last.index],
 					["#9467BD" if x in list_max_broker else "#AF0038" for x in neg_broker_nval_last.index],
 				],
-				line_color="darkslategray",
-				align="center",
-				font=dict(size=15, color="white"),
-				height=30
-			)
+				"line_color": "darkslategray",
+				"align": "center",
+				"font": {"size": 15, "color": "white"},
+				"height": 30
+			}
 		),
 		row=1, col=2
 	)
 
 	# Chart Annotation
-	fig.update_layout(title=dict(text=f"<b>{code.upper()}</b>", x=0.5), font=dict(size=20))
+	fig.update_layout(title={"text": f"<b>{code.upper()}</b>", "x": 0.5}, font={"size": 20})
 	fig.add_annotation(xref="x domain",yref="paper",xanchor="left",yanchor="bottom",x=0,y=1,
 		text=f"<b>Broker K Means Clustering | {startdate.strftime('%Y-%m-%d')} - {enddate.strftime('%Y-%m-%d')}</b>",
-		font=dict(size=15),align="left",
+		font={"size": 15},align="left",
 		showarrow=False
 	)
 	fig.add_annotation(xref="x domain",yref="paper",xanchor="right",yanchor="bottom",x=1,y=1,
 		text="<b>Chart by Quantist.io</b>",
-		font=dict(size=15),align="right",
+		font={"size": 15},align="right",
 		showarrow=False
 	)
 
@@ -426,23 +429,23 @@ async def broker_cluster_timeseries_chart(
 		col_idx = 0
 		for col in incluster_broker_ncum.columns:
 			fig.add_trace(go.Scatter(
-				x=incluster_broker_ncum.index, y=incluster_broker_ncum[col], name=col, line=dict(color='gray'),
+				x=incluster_broker_ncum.index, y=incluster_broker_ncum[col], name=col, line={"color": 'gray'},
 				showlegend=False),
 				row=i//n_cols+1, col=i%n_cols+1, secondary_y=False)
 			# Plot line of mean of incluster_broker_ncum to subplot with yellow color
 			fig.add_trace(go.Scatter(
-				x=incluster_broker_ncum.index, y=incluster_broker_ncum.mean(axis=1), name='Mean Cluster Transaction', line=dict(color='yellow'),
+				x=incluster_broker_ncum.index, y=incluster_broker_ncum.mean(axis=1), name='Mean Cluster Transaction', line={"color": 'yellow'},
 				showlegend=False if (i != 0 or col_idx != 0) else True),
 				row=i//n_cols+1, col=i%n_cols+1, secondary_y=False)
 			col_idx += 1
-		
+
 		# Plot line of raw_data_close to subplot with red color
 		fig.add_trace(go.Scatter(
-			x=raw_data_close.index, y=raw_data_close, name='Close Price', line=dict(color='red'),
+			x=raw_data_close.index, y=raw_data_close, name='Close Price', line={"color": 'red'},
 			showlegend=False if i != 0 else True),
 			row=i//n_cols+1, col=i%n_cols+1, secondary_y=True,
 			)
-		
+
 		# Set subplot title
 		fig.update_yaxes(title_text="Net Cum Trx", row=i//n_cols+1, col=i%n_cols+1, secondary_y=False)
 		fig.update_xaxes(title_text="Date", row=i//n_cols+1, col=i%n_cols+1)
@@ -453,22 +456,22 @@ async def broker_cluster_timeseries_chart(
 	# List down the brokers in each cluster below the subplot
 	for i in range(n_clusters):
 		fig.add_annotation(xref="x domain",yref="y domain",x=0,y=0,
-			text=f"<b>{html_wrap(str(cluster_brokers[i]).upper(), width=60, n_lines=4)}</b>",showarrow=False,font=dict(color="white"),
+			text=f"<b>{html_wrap(str(cluster_brokers[i]).upper(), width=60, n_lines=4)}</b>",showarrow=False,font={"color": "white"},
 			row=i//n_cols+1, col=i%n_cols+1)
 
 	# Update layout
-	fig.update_layout(title=dict(text=f"<b>{code.upper()}</b>", x=0.5, y=0.97, font=dict(size=20)))
+	fig.update_layout(title={"text": f"<b>{code.upper()}</b>", "x": 0.5, "y": 0.97, "font": {"size": 20}})
 	fig.add_annotation(xref="paper",yref="paper",xanchor="left",yanchor="bottom",x=0,y=1.07,
 		text = f"<b>Broker Clustering Time Series | {startdate.strftime('%Y-%m-%d')} - {enddate.strftime('%Y-%m-%d')}</b>",
-		font=dict(size=15),align="left",
+		font={"size": 15},align="left",
 		showarrow=False
 	)
 	fig.add_annotation(xref="paper",yref="paper",xanchor="right",yanchor="bottom",x=1,y=1.07,
 		text="<b>Chart by Quantist.io</b>",
-		font=dict(size=15),align="right",
+		font={"size": 15},align="right",
 		showarrow=False
 	)
-	
+
 	fig.update_layout(template="plotly_dark",paper_bgcolor="#121212",plot_bgcolor="#121212")
 	fig.update_layout(dragmode="pan")
 	fig.update_layout(legend={"orientation":"h","y":-0.1})

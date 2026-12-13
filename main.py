@@ -1,23 +1,20 @@
 import os
 import warnings
-from dotenv import load_dotenv
-
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI, Depends
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import ORJSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi_globals import g, GlobalsMiddleware
-
-from routers import whaleanalysis, param, web
-from dependencies import Tags
-
-from auth import get_api_key
-from lib import timeit
 
 import database as db
+from auth import get_api_key
+from dependencies import Tags
+from fastapi_globals import GlobalsMiddleware, g
+from lib import timeit
+from routers import param, web, whaleanalysis
 
 load_dotenv()
 

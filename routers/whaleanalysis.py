@@ -1,17 +1,17 @@
-from typing import Literal
-from io import BytesIO
 import datetime
 import zipfile
-from fastapi import APIRouter, status, HTTPException, Query
-from fastapi.responses import Response, StreamingResponse
+from io import BytesIO
+from typing import Literal
+
 import orjson
+from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import Response, StreamingResponse
 
 import dependencies as dp
 from dependencies import Tags
 from lib import timeit
-
-from quantist_library import foreignflow as ff
 from quantist_library import brokerflow as bf
+from quantist_library import foreignflow as ff
 from quantist_library import whaleflow as wf
 
 # ==========
@@ -70,7 +70,7 @@ async def get_foreign_chart(
 		dp.ListMediaType.json
 		]:
 		media_type = dp.ListMediaType.json
-	
+
 	try:
 		wf_obj = wf.ForeignFlow(
 			stockcode=stockcode,
@@ -110,7 +110,7 @@ async def get_foreign_chart(
 			"last_vwap": wf_obj.wf_indicators['vwap'][-1].astype(str),
 			"last_close": wf_obj.wf_indicators['close'][-1].astype(str),
 		}
-		
+
 		# Define content
 		# content=chart
 
@@ -165,7 +165,7 @@ async def get_broker_chart(
 		dp.ListMediaType.json
 		]:
 		media_type = dp.ListMediaType.json
-	
+
 	try:
 		wf_obj = wf.BrokerFlow(
 			stockcode=stockcode,
@@ -258,7 +258,7 @@ async def get_broker_chart(
 			else:
 				mimetype:str = "application/json"
 			return Response(content=chart, media_type=mimetype, headers=headers)
-			
+
 
 # ==========
 # RADAR ROUTER
@@ -288,7 +288,7 @@ async def get_foreign_radar(
 		dp.ListMediaType.json
 		]:
 		media_type = dp.ListMediaType.json
-	
+
 	try:
 		whale_radar_object = ff.ForeignRadar(
 			startdate=startdate,
@@ -304,7 +304,7 @@ async def get_foreign_radar(
 			period_pricecorrel=period_pricecorrel,
 		)
 		whale_radar_object = await whale_radar_object.fit()
-		
+
 		chart = await whale_radar_object.chart(media_type=media_type)
 
 	except KeyError as err:
@@ -322,7 +322,7 @@ async def get_foreign_radar(
 			"startdate": whale_radar_object.startdate.strftime("%Y-%m-%d"),
 			"enddate": whale_radar_object.enddate.strftime("%Y-%m-%d"),
 		}
-		
+
 		# Define content
 		# content=chart
 
@@ -337,7 +337,7 @@ async def get_foreign_radar(
 			mime_type:str = "image/svg+xml"
 		else:
 			mime_type:str = "application/json"
-		
+
 		return Response(content=chart, media_type=mime_type, headers=headers)
 
 @router.get("/radar/broker", status_code=status.HTTP_200_OK, tags=[Tags.radar.name])
@@ -373,7 +373,7 @@ async def get_broker_radar(
 		dp.ListMediaType.json
 		]:
 		media_type = dp.ListMediaType.json
-	
+
 	try:
 		whale_radar_object = bf.WhaleRadar(
 			startdate=startdate,
@@ -398,7 +398,7 @@ async def get_broker_radar(
 			filter_opt_corr=filter_opt_corr,
 		)
 		whale_radar_object = await whale_radar_object.fit()
-		
+
 		chart = await whale_radar_object.chart(media_type=media_type)
 
 	except KeyError as err:
@@ -415,7 +415,7 @@ async def get_broker_radar(
 			"startdate": whale_radar_object.startdate.strftime("%Y-%m-%d"), # type: ignore
 			"enddate": whale_radar_object.enddate.strftime("%Y-%m-%d"), # type: ignore
 		}
-		
+
 		# Define content
 		# content=chart
 
@@ -430,7 +430,7 @@ async def get_broker_radar(
 			mime_type:str = "image/svg+xml"
 		else:
 			mime_type:str = "application/json"
-		
+
 		return Response(content=chart, media_type=mime_type, headers=headers)
 
 
@@ -475,7 +475,7 @@ async def get_foreign_data(
 			)
 		stock_ff_full = await stock_ff_full.fit()
 		full_data = stock_ff_full.wf_indicators
-	
+
 	except KeyError as err:
 		raise HTTPException(status.HTTP_404_NOT_FOUND,detail=err.args[0]) from err
 	except ValueError as err:
@@ -555,7 +555,7 @@ async def get_broker_data(
 			}
 		else:
 			raise ValueError("api_type is not valid")
-	
+
 	except KeyError as err:
 		raise HTTPException(status.HTTP_404_NOT_FOUND,detail=err.args[0]) from err
 	except ValueError as err:
@@ -599,12 +599,12 @@ async def get_screener_foreign_moneyflow(
 		screener_moneyflow_object = await screener_moneyflow_object.screen()
 
 		top_stockcodes = screener_moneyflow_object.top_stockcodes
-	
+
 	except ValueError as err:
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {
@@ -673,12 +673,12 @@ async def get_screener_broker_moneyflow(
 		)
 		screener_moneyflow_object = await screener_moneyflow_object.screen()
 		top_stockcodes = screener_moneyflow_object.top_stockcodes
-	
+
 	except ValueError as err:
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {
@@ -735,12 +735,12 @@ async def get_screener_foreign_vwap(
 		screener_vwap_object = await screener_vwap_object.screen()
 
 		top_stockcodes = screener_vwap_object.top_stockcodes
-	
+
 	except ValueError as err:
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {
@@ -813,12 +813,12 @@ async def get_screener_broker_vwap(
 		)
 		screener_vwap_object = await screener_vwap_object.screen()
 		top_stockcodes = screener_vwap_object.top_stockcodes
-	
+
 	except ValueError as err:
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {
@@ -869,7 +869,7 @@ async def get_screener_foreign_vprofile(
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {
@@ -942,7 +942,7 @@ async def get_screener_broker_vprofile(
 		raise HTTPException(status.HTTP_400_BAD_REQUEST,detail=err.args[0]) from err
 	except Exception as err:
 		raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR,detail=err.args[0]) from err
-	
+
 	else:
 		# Define screener_metadata
 		screener_metadata = {

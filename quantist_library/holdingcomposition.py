@@ -1,19 +1,20 @@
 from __future__ import annotations
-from fastapi_globals import g
 
 import datetime
-from dateutil.relativedelta import relativedelta
+
 import pandas as pd
 import polars as pl
+from dateutil.relativedelta import relativedelta
 from sqlalchemy.sql import func
 
 import database as db
 import dependencies as dp
+from fastapi_globals import g
 
 pd.options.mode.copy_on_write = True
 pd.options.future.infer_string = True # type: ignore
 
-class HoldingComposition():
+class HoldingComposition:
 	"""
 	Input: stockcode, date range, categorization
 	Output: Holding Composition by percentage of each category for every date range (monthly)
@@ -53,7 +54,7 @@ class HoldingComposition():
 			raise ValueError("Startdate must be >= 2015-01-01")
 		if self.enddate > datetime.date.today().replace(day=1) - datetime.timedelta(days=1):
 			raise ValueError("Enddate must be <= last month")
-	
+
 	async def __get_param(self, dbs:db.Session = next(db.get_dbs())) -> pd.Series:
 		# Check does g.DEFAULT_PARAM is available and is a pandas series
 		if "g" in globals() and hasattr(g, "DEFAULT_PARAM") and isinstance(g.DEFAULT_PARAM, pd.Series):
@@ -96,16 +97,16 @@ class HoldingComposition():
 			.filter(db.KseiKepemilikanEfek.date <= self.enddate)
 		if self.stockcode != "composite":
 			qry = qry.filter(db.KseiKepemilikanEfek.code == self.stockcode)
-		
+
 		data_ksei = pl.read_database(query=qry.statement, connection=dbs.bind).to_pandas(use_pyarrow_extension_array=True).reset_index(drop=True).set_index("date").sort_index() # type: ignore
 
 		return data_ksei
-	
+
 	async def __get_data_scripless(self, list_date:list, dbs:db.Session = next(db.get_dbs())) -> pd.DataFrame:
 		# Query table stockdata: tradebleshares divided by listedshares for filtercode each list_date
 		qry = dbs.query(db.StockData.date, db.StockData.tradebleshares, db.StockData.listedshares).filter(db.StockData.code == self.stockcode).filter(db.StockData.date.in_(list_date)) # type: ignore
 		data_scripless = pl.read_database(query=qry.statement, connection=dbs.bind).to_pandas(use_pyarrow_extension_array=True).reset_index(drop=True).set_index("date").sort_index() # type: ignore
-		
+
 		data_scripless["scripless_ratio"] = data_scripless["tradebleshares"] / data_scripless["listedshares"]
 		return data_scripless[["scripless_ratio"]]
 

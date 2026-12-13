@@ -1,10 +1,12 @@
 from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 from scipy.signal import find_peaks
 from sklearn.preprocessing import MinMaxScaler
 
-class Bin():
+
+class Bin:
 	def __init__(self, data:pd.DataFrame) -> None:
 		self.data:pd.DataFrame = data
 		self.nbins:int
@@ -35,7 +37,7 @@ class Bin():
 		self.bins_mid = self.bins_range + self.size/2
 		self.peaks_index = await self.calc_peaks_index(self.hist_bar)
 		return self
-	
+
 	async def calc_nbins(self) -> int:
 		data_close:pd.Series = self.data["close"].astype('float')
 		# Calculate IQR from data["close"]
@@ -52,7 +54,7 @@ class Bin():
 		data_range = data_close.max() - data_close.min()
 		nbins = int(data_range/bin_width)
 		return nbins
-	
+
 	async def calc_peaks_index(self, hist_bar:pd.Series) -> list:
 		"""
 		Find the maxima and minima of the histogram
@@ -62,7 +64,7 @@ class Bin():
 		# Split scaling for positive and negative values
 		hist_bar_pos = hist_bar[hist_bar>=0].to_numpy().reshape(-1,1)
 		hist_bar_neg = hist_bar[hist_bar<0].to_numpy().reshape(-1,1)
-		
+
 		peaks = []
 		valleys = []
 		scaler = MinMaxScaler()
@@ -80,7 +82,7 @@ class Bin():
 			valleys, _ = find_peaks(x=hist_bar_neg.flatten(), prominence=0.1)
 			if len(valleys) == 0:
 				valleys = [np.argmax(hist_bar_neg).item()]
-		
+
 		# Find the index of peaks and valleys from the original data
 		peaks_ori = hist_bar[hist_bar>=0].index[peaks].to_list()
 		valleys_ori = hist_bar[hist_bar<0].index[valleys].to_list()

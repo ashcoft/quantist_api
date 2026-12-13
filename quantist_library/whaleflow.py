@@ -1,18 +1,22 @@
 from __future__ import annotations
+
 import datetime
+
 import pandas as pd
 
 import database as db
 import dependencies as dp
-
-from quantist_library import foreignflow as ff, brokerflow as bf, holdingcomposition as hc
+from quantist_library import brokerflow as bf
+from quantist_library import foreignflow as ff
 from quantist_library import genchart
+from quantist_library import holdingcomposition as hc
+
 from .helper import Bin
 
 pd.options.mode.copy_on_write = True
 pd.options.future.infer_string = True # type: ignore
 
-class WhaleFlow():
+class WhaleFlow:
 	def __init__(self,
 		analysis_method: dp.AnalysisMethod,
 		stockcode: str|None = None,
@@ -62,7 +66,7 @@ class WhaleFlow():
 		hc_obj = hc.HoldingComposition(stockcode=stockcode, startdate=startdate, enddate=enddate, categorization=categorization)
 		hc_obj = await hc_obj.get()
 		return hc_obj.holding_composition
-	
+
 	async def _full_data_processing(self):
 		# Holding Composition
 		assert self.stockcode is not None
@@ -134,7 +138,7 @@ class ForeignFlow(WhaleFlow, ff.StockFFFull):
 			pow_medium_pricecorrel=pow_medium_pricecorrel,
 			pow_medium_mapricecorrel=pow_medium_mapricecorrel,
 			dbs=dbs)
-	
+
 	async def __get_wf_obj(self) -> ForeignFlow:
 		# ForeignFlow
 		ff.StockFFFull(
@@ -163,7 +167,7 @@ class ForeignFlow(WhaleFlow, ff.StockFFFull):
 		await self.__get_wf_obj()
 		await WhaleFlow._full_data_processing(self)
 		return self
-	
+
 	async def chart(self, media_type: dp.ListMediaType | None = None):
 		return await WhaleFlow._gen_full_chart(self,
 			wf_indicators=self.wf_indicators,
@@ -225,7 +229,7 @@ class BrokerFlow(WhaleFlow, bf.StockBFFull):
 		self.splitted_min_n_cluster: int | None = splitted_min_n_cluster
 		self.splitted_max_n_cluster: int | None = splitted_max_n_cluster
 		self.stepup_n_cluster_threshold: int | None = stepup_n_cluster_threshold
-	
+
 	async def __get_wf_obj(self) -> BrokerFlow:
 		# BrokerFlow
 		bf.StockBFFull(
@@ -258,7 +262,7 @@ class BrokerFlow(WhaleFlow, bf.StockBFFull):
 		# Update Attribute of ForeignFlow from wf_obj
 		# self.__dict__.update(vars(wf_obj))
 		return self
-	
+
 	async def fit(self) -> BrokerFlow:
 		await self.__get_wf_obj()
 		await WhaleFlow._full_data_processing(self)
