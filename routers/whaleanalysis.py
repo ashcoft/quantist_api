@@ -1,9 +1,9 @@
 import datetime
+import json
 import zipfile
 from io import BytesIO
 from typing import Literal
 
-import orjson
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import Response, StreamingResponse
 
@@ -202,11 +202,11 @@ async def get_broker_chart(
 			chart_cluster = await wf_obj.broker_cluster_chart(media_type=media_type)
 			assert isinstance(chart_flow, str) and isinstance(chart_cluster, str)
 			chart_all = {
-				"flow": orjson.loads(chart_flow),
-				"cluster": orjson.loads(chart_cluster),
+				"flow": json.loads(chart_flow),
+				"cluster": json.loads(chart_cluster),
 			}
 			if media_type == dp.ListMediaType.json:
-				chart = orjson.dumps(chart_all)
+				chart = json.dumps(chart_all).encode()
 			else:
 				# Create zip file to be sent through API
 				chart = BytesIO()
