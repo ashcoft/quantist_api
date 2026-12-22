@@ -167,8 +167,6 @@ opentelemetry-sdk==1.46.1
     #   opentelemetry-exporter-otlp-proto-http
 opentelemetry-semantic-conventions==0.67b1
     # via opentelemetry-sdk
-orjson==3.11.6
-    # via quantist-api (pyproject.toml)
 packaging==23.2
     # via
     #   google-cloud-bigquery
