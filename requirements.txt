@@ -190,7 +190,7 @@ protobuf==5.29.6
     #   grpcio-status
     #   opentelemetry-proto
     #   proto-plus
-pyarrow==23.0.1
+pyarrow==26.0.1
     # via quantist-api (pyproject.toml)
 pyasn1==0.6.5
     # via
